@@ -1,0 +1,41 @@
+[
+  {
+    "states": 125,
+    "success_rate": 1.0,
+    "optimal_rate": 1.0,
+    "mean_lifts": 1.4,
+    "mean_optimum": 1.4,
+    "total": 5,
+    "target": 1,
+    "episodes": 1000000,
+    "first": -1.8865,
+    "last": -1.4272,
+    "seconds": 9.4
+  },
+  {
+    "states": 3875,
+    "success_rate": 1.0,
+    "optimal_rate": 0.9723870967741935,
+    "mean_lifts": 1.7889032258064517,
+    "mean_optimum": 1.761290322580645,
+    "total": 15,
+    "target": 3,
+    "episodes": 1000000,
+    "first": -2.5436,
+    "last": -1.8213,
+    "seconds": 22.0
+  },
+  {
+    "states": 10625,
+    "success_rate": 1.0,
+    "optimal_rate": 0.8697411764705882,
+    "mean_lifts": 1.9602823529411764,
+    "mean_optimum": 1.824,
+    "total": 20,
+    "target": 4,
+    "episodes": 1000000,
+    "first": -2.6781,
+    "last": -1.98,
+    "seconds": 29.5
+  }
+]
