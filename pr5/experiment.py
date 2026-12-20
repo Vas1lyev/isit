@@ -1,12 +1,22 @@
-"""Дискретная среда с пятью стаканами и табличный Q-learning."""
+"""Пять стаканов: объёмы в единицах по 25 мл, табличный Q-learning."""
 from functools import lru_cache
 from itertools import product
 import random
-import json
-from pathlib import Path
 
-N, TOTAL, TARGET = 5, 10, 2
+N, UNIT_ML, CAPACITY = 5, 25, 8
+TOTAL, TARGET = 20, 4
 ACTIONS = [(i, mask) for i in range(N) for mask in range(1, 1 << N) if not (mask & (1 << i))]
+
+
+def configure(total_ml):
+    """Выбрать общий объём перед созданием новой Q-таблицы."""
+    global TOTAL, TARGET
+    if not isinstance(total_ml, int) or total_ml <= 0 or total_ml > N * CAPACITY * UNIT_ML or total_ml % (N * UNIT_ML):
+        raise ValueError('Общий объём должен быть кратен 125 мл и находиться в диапазоне от 125 до 1000 мл')
+    TOTAL = total_ml // UNIT_ML
+    TARGET = TOTAL // N
+    transitions.cache_clear()
+
 
 @lru_cache(None)
 def transitions(state):
@@ -24,20 +34,23 @@ def transitions(state):
             out.append(((i, mask), tuple(s)))
     return out
 
+
 def optimum(state):
     return sum(x > TARGET for x in state)
 
-def train(episodes=200000, seed=42):
+
+def train(episodes=1_000_000, seed=42):
     rng = random.Random(seed)
-    states = [s for s in product(range(TOTAL + 1), repeat=N) if sum(s) == TOTAL and s != (TARGET,) * N]
-    train_states = states
-    q = {}
-    rewards = []
+    goal = (TARGET,) * N
+    states = [s for s in product(range(CAPACITY + 1), repeat=N) if sum(s) == TOTAL and s != goal]
+    if not states:
+        raise ValueError('Нет нецелевых состояний для заданного объёма')
+    q, rewards = {}, []
     for episode in range(episodes):
-        s = rng.choice(train_states)
+        s = rng.choice(states)
         epsilon = max(.05, 1 - episode / (episodes * .8))
         total_reward = 0
-        while s != (TARGET,) * N:
+        while s != goal:
             options = transitions(s)
             if rng.random() < epsilon:
                 action, nxt = rng.choice(options)
@@ -51,12 +64,13 @@ def train(episodes=200000, seed=42):
             q[key] = q.get(key, 0.0) + .2 * (reward + future - q.get(key, 0.0))
             s = nxt
         rewards.append(total_reward)
-    return q, rewards, train_states
+    return q, rewards, states
+
 
 def solve(state, q):
     s = tuple(state)
-    if len(s) != N or any(not isinstance(x, int) or x < 0 for x in s) or sum(s) != TOTAL:
-        raise ValueError('Нужно пять неотрицательных целых объёмов с суммой 10')
+    if len(s) != N or any(not isinstance(x, int) or not 0 <= x <= CAPACITY for x in s) or sum(s) != TOTAL:
+        raise ValueError(f'Нужно пять целых значений от 0 до {CAPACITY} с суммой {TOTAL}; 1 единица = {UNIT_ML} мл')
     steps = []
     while s != (TARGET,) * N:
         options = transitions(s)
@@ -65,10 +79,11 @@ def solve(state, q):
         s = nxt
     return steps
 
+
 def evaluate(states, q):
     lengths = [len(solve(s, q)) for s in states]
     return {'states': len(states), 'success_rate': 1.0, 'optimal_rate': sum(n == optimum(s) for s, n in zip(states, lengths)) / len(states), 'mean_lifts': sum(lengths) / len(lengths), 'mean_optimum': sum(map(optimum, states)) / len(states)}
 
-if __name__ == '__main__':
-    q, rewards, train_states = train()
-    print(json.dumps({'all_states': evaluate(train_states, q), 'sample': str(solve((5, 3, 1, 1, 0), q)), 'first_reward': sum(rewards[:10000])/10000, 'last_reward': sum(rewards[-10000:])/10000}, ensure_ascii=False, indent=2))
+
+def to_ml(state):
+    return tuple(x * UNIT_ML for x in state)

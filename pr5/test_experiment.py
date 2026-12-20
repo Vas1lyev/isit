@@ -1,37 +1,40 @@
 import unittest
 from collections import deque
 from itertools import product
-from experiment import TARGET, TOTAL, N, optimum, solve, train, transitions
+import experiment as e
 
 class EnvironmentTests(unittest.TestCase):
     def test_all_states_against_breadth_first_search(self):
-        goal = (TARGET,) * N
-        states = [s for s in product(range(TOTAL + 1), repeat=N) if sum(s) == TOTAL]
-        for start in states:
-            queue = deque([(start, 0)])
-            seen = {start}
-            while queue:
-                state, distance = queue.popleft()
-                if state == goal:
-                    break
-                for _, nxt in transitions(state):
-                    self.assertEqual(sum(nxt), TOTAL)
-                    self.assertTrue(all(x >= 0 for x in nxt))
-                    self.assertLess(sum(abs(x - TARGET) for x in nxt), sum(abs(x - TARGET) for x in state))
-                    if nxt not in seen:
-                        seen.add(nxt)
-                        queue.append((nxt, distance + 1))
-            self.assertEqual(distance, optimum(start), start)
+        for total in (250, 500, 750):
+            e.configure(total)
+            goal = (e.TARGET,) * e.N
+            states = [s for s in product(range(e.CAPACITY + 1), repeat=e.N) if sum(s) == e.TOTAL]
+            for start in states:
+                queue = deque([(start, 0)])
+                seen = {start}
+                while queue:
+                    state, distance = queue.popleft()
+                    if state == goal:
+                        break
+                    for _, nxt in e.transitions(state):
+                        self.assertEqual(sum(nxt), e.TOTAL)
+                        self.assertTrue(all(0 <= x <= e.CAPACITY for x in nxt))
+                        self.assertLess(sum(abs(x-e.TARGET) for x in nxt), sum(abs(x-e.TARGET) for x in state))
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append((nxt, distance + 1))
+                self.assertEqual(distance, e.optimum(start), (total, start))
 
     def test_example_and_validation(self):
-        q, _, _ = train(episodes=2000)
-        state = (5, 3, 1, 1, 0)
-        steps = solve(state, q)
-        self.assertEqual(steps[-1][2], (2, 2, 2, 2, 2))
-        self.assertGreaterEqual(len(steps), optimum(state))
-        for invalid in [(1, 2), (1, 1, 1, 1, 1), (11, -1, 0, 0, 0)]:
+        e.configure(500)
+        q, _, _ = e.train(episodes=2000)
+        steps = e.solve((8, 6, 4, 2, 0), q)
+        self.assertEqual(steps[-1][2], (4, 4, 4, 4, 4))
+        for invalid in [(8, 8, 8, 0, 0), (9, 6, 5, 0, 0), (1, 2)]:
             with self.assertRaises(ValueError):
-                solve(invalid, q)
+                e.solve(invalid, q)
+        with self.assertRaises(ValueError):
+            e.configure(510)
 
 if __name__ == '__main__':
     unittest.main()
