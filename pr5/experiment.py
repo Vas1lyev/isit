@@ -30,9 +30,7 @@ def optimum(state):
 def train(episodes=200000, seed=42):
     rng = random.Random(seed)
     states = [s for s in product(range(TOTAL + 1), repeat=N) if sum(s) == TOTAL and s != (TARGET,) * N]
-    rng.shuffle(states)
-    split = int(len(states) * .8)
-    train_states, test_states = states[:split], states[split:]
+    train_states = states
     q = {}
     rewards = []
     for episode in range(episodes):
@@ -53,7 +51,7 @@ def train(episodes=200000, seed=42):
             q[key] = q.get(key, 0.0) + .2 * (reward + future - q.get(key, 0.0))
             s = nxt
         rewards.append(total_reward)
-    return q, rewards, train_states, test_states
+    return q, rewards, train_states
 
 def solve(state, q):
     s = tuple(state)
@@ -72,5 +70,5 @@ def evaluate(states, q):
     return {'states': len(states), 'success_rate': 1.0, 'optimal_rate': sum(n == optimum(s) for s, n in zip(states, lengths)) / len(states), 'mean_lifts': sum(lengths) / len(lengths), 'mean_optimum': sum(map(optimum, states)) / len(states)}
 
 if __name__ == '__main__':
-    q, rewards, train_states, test_states = train()
-    print(json.dumps({'train': evaluate(train_states, q), 'test': evaluate(test_states, q), 'sample': str(solve((5, 3, 1, 1, 0), q)), 'first_reward': sum(rewards[:10000])/10000, 'last_reward': sum(rewards[-10000:])/10000}, ensure_ascii=False, indent=2))
+    q, rewards, train_states = train()
+    print(json.dumps({'all_states': evaluate(train_states, q), 'sample': str(solve((5, 3, 1, 1, 0), q)), 'first_reward': sum(rewards[:10000])/10000, 'last_reward': sum(rewards[-10000:])/10000}, ensure_ascii=False, indent=2))

@@ -24,7 +24,7 @@ class EnvironmentTests(unittest.TestCase):
             self.assertEqual(distance, optimum(start), start)
 
     def test_example_and_validation(self):
-        q, _, _, _ = train(episodes=2000)
+        q, _, _ = train(episodes=2000)
         state = (5, 3, 1, 1, 0)
         steps = solve(state, q)
         self.assertEqual(steps[-1][2], (2, 2, 2, 2, 2))
